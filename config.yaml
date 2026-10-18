@@ -1,0 +1,12 @@
+device: cuda:0
+drug_feature_source: table_then_kpgt
+
+paths:
+  project_root: "."
+  fragvcp_checkpoint: "src/fragvc_p/weights/best_model.pt"
+  landmark_csv: "data/LINCS2020/landmark_geneinfo.csv"
+  processed_h5: "data/LINCS2020/processed_data.h5"
+  modz_x1: "data/modz_x1.pickle"
+
+  kpgt_table: "data/LINCS2020/KPGT_emb2304.pickle"
+  kpgt_cache: "data/LINCS2020/kpgt_runtime_cache.pkl"

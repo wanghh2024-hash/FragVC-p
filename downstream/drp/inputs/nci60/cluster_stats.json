@@ -1,0 +1,43 @@
+{
+  "cutoff": 0.45,
+  "min_cluster": 5,
+  "n_compounds_total": 13853,
+  "n_clusters_total": 8247,
+  "n_clusters_kept": 397,
+  "n_clustered_compounds": 3461,
+  "cluster_size": {
+    "min": 5,
+    "median": 7.0,
+    "mean": 8.717884130982368,
+    "max": 42,
+    "top10": [
+      42,
+      39,
+      39,
+      37,
+      32,
+      30,
+      29,
+      28,
+      28,
+      27
+    ]
+  },
+  "n_samples": {
+    "train": 21876,
+    "valid": 7865,
+    "test": 19223
+  },
+  "n_compounds_per_split": {
+    "train": 1546,
+    "valid": 556,
+    "test": 1359
+  },
+  "evaluable_test_groups": {
+    "min_group": 5,
+    "n_groups": 1056,
+    "n_clusters_with_eval_group": 75,
+    "median_group_size": 6.0,
+    "total_test_compounds_in_eval_groups": 7610
+  }
+}

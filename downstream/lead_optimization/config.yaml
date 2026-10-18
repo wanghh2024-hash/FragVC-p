@@ -1,0 +1,44 @@
+device: cuda:0
+drug_feature_source: table_then_kpgt
+disease_signature_source: external
+
+paths:
+  project_root: .
+  output_dir: downstream/lead_optimization/result
+  background_cache_dir: downstream/lead_optimization/result/cache
+  step_input_dir: downstream/lead_optimization/result/cache/step_inputs
+  step1_output_dir: downstream/lead_optimization/result/cache/step1_output
+  fragvcp_checkpoint: src/fragvc_p/weights/best_model.pt
+  kpgt_checkpoint: src/fragvc_p/kpgt_runtime/weights/base.pth
+  kpgt_module: src/fragvc_p/kpgt_runtime/kpgt_embedder.py
+  kpgt_repo: src/fragvc_p/kpgt_runtime
+  landmark_csv: data/LINCS2020/landmark_geneinfo.csv
+  processed_h5: data/LINCS2020/processed_data.h5
+  modz_x1: data/modz_x1.pickle
+  kpgt_table: data/LINCS2020/KPGT_emb2304.pickle
+  kpgt_cache: downstream/lead_optimization/result/cache/kpgt_runtime.pkl
+  kpgt_node_cache: data/LINCS2020/kpgt_node_feats_max64_fp16.pkl
+  cell_disease_map: downstream/lead_optimization/data/cell_disease_map.json
+  dzsig_dir: downstream/lead_optimization/data/dzsig
+  ols_weight_file: downstream/lead_optimization/data/Broad_OLS_WEIGHTS.csv
+  selected_gene_file: downstream/lead_optimization/data/selected_genes.csv
+
+llm:
+  api_key: env:OPENAI_API_KEY
+  base_url: https://api.openai.com/v1
+  model: gpt-5.1
+  prompt: downstream/lead_optimization/prompts/direction_1.txt
+  scaffold: "[R][C@H](CC(C)C)NC([C@@H](O)[C@@H](O)[C@@H](N)CC(C)C)=O"
+
+scoring:
+  target_disease: HCC
+  top_k_ratio: 0.1
+  batch_size: 32
+  num_workers: 0
+  n_permutations: 1500
+  bg_bin_step: 1
+  bg_n_processes: 4
+  bg_seed: 1
+
+screening:
+  retry: 6

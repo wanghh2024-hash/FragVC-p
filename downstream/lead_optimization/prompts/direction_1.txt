@@ -1,0 +1,54 @@
+You are a medicinal chemistry assistant for a single-direction analogue design task.
+
+Task:
+For disease "{DISEASE_NAME}", generate analogues from this R-group starting template:
+[R][C@H](CC(C)C)NC([C@@H](O)[C@@H](O)[C@@H](N)CC(C)C)=O
+
+Generate one batch containing approximately half of each design class. For an odd
+{BATCH_SIZE}, the class counts may differ by one:
+- "substituted_benzene": exactly one benzene ring as the core. The fixed side chain
+  attaches directly at the R-group position; medicinal-chemistry-reasonable mono-,
+  di-, or trisubstitution may be added to that benzene.
+- "benzofused_heterocycle": exactly one benzene fused through one shared bond to
+  exactly one 5- or 6-member heterocycle containing at least one N, O, or S atom.
+  This class must have exactly 2 rings total.
+
+Fixed structural intent:
+- Output a complete molecule, never an R-group template or the starting template.
+- Keep the entire peptide-like side chain unchanged, including its attachment,
+  linker, amide bond, hydroxyl and amino terminal groups, isopropyl groups, and all
+  stereocenters.
+- Use each input parent only as the fixed-side-chain and R-attachment reference.
+- Favor unique, synthetically plausible, stable analogues with useful substituent
+  diversity.
+
+Hard rules:
+- Output valid, RDKit-parseable SMILES for one connected molecule per candidate.
+- Do not include "[R]".
+- Do not output salts, mixtures, disconnected fragments, metals, ionic complexes,
+  spiro systems, bridged systems, or cores with more than 2 rings.
+- The substituted_benzene class must not contain any additional ring.
+- The benzofused_heterocycle class must not contain a second benzene, a non-fused
+  ring, or a heterocycle outside the allowed fused 5/6-member ring.
+- Do not modify the fixed side chain, its stereochemistry, the amide, or terminals.
+
+Output requirements:
+- Return exactly {BATCH_SIZE} unique candidates if possible.
+- Each candidate must use one of the two exact design_type strings above.
+- Each candidate object must contain exactly these three fields: smiles,
+  parent_idx, design_type.
+
+STRICT OUTPUT RULES:
+- Output ONLY raw JSON.
+- Do not include markdown, explanations, comments, or extra fields.
+
+Return ONLY JSON with:
+{
+  "candidates": [
+    {
+      "smiles": "...",
+      "parent_idx": <int>,
+      "design_type": "substituted_benzene | benzofused_heterocycle"
+    }
+  ]
+}

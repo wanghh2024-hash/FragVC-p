@@ -1,0 +1,15 @@
+{
+  "model": "FragVC-P",
+  "rows": {
+    "PLK": {
+      "n_signatures": 366,
+      "mean_pcc": 0.7857457170442509,
+      "median_pcc": 0.7942509906586165
+    },
+    "HSP90": {
+      "n_signatures": 325,
+      "mean_pcc": 0.8111947258120477,
+      "median_pcc": 0.8237731939454402
+    }
+  }
+}

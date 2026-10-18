@@ -1,0 +1,40 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+*.so
+tmp/
+.venv/
+venv/
+env/
+*.log
+
+# Data, generated results, and checkpoints live in the sibling data package.
+data/
+result/
+results/
+downstream/*/data/
+downstream/*/result/
+downstream/*/results/
+*.pth
+*.pt
+*.ckpt
+*.bin
+*.h5
+*.h5ad
+*.pickle
+*.pkl
+*.npz
+reference/
+
+# The MoA plotting assets are part of the program release.
+!vision/
+!vision/data/
+!vision/data/moa/
+!vision/data/moa/**
+
+# Small lead-optimization inputs and the retained formal ranking table.
+!downstream/lead_optimization/data/
+!downstream/lead_optimization/data/**
+!downstream/lead_optimization/result/
+!downstream/lead_optimization/result/tables/
+!downstream/lead_optimization/result/tables/**

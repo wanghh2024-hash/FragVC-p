@@ -1,0 +1,30 @@
+{
+  "n_pairs": 82833,
+  "n_cells": 580,
+  "n_drugs": 170,
+  "landmark_genes_found": 978,
+  "expr_transform": "csg2a",
+  "response_source": "drpreter",
+  "landmark_genes_total": 978,
+  "ln_ic50": {
+    "mean": 2.5408708499541977,
+    "std": 2.8046184294767365,
+    "min": -8.452436278678514,
+    "max": 10.036351280411395
+  },
+  "expr_robustz": {
+    "mean": 0.02173014171421528,
+    "std": 0.8244049549102783,
+    "min": -7.735638618469238,
+    "max": 8.414398193359375
+  },
+  "sources": {
+    "GDSC2": 82833
+  },
+  "reference_csg2a_toy": {
+    "ln_ic50_mean": 2.476,
+    "ln_ic50_std": 2.9226,
+    "expr_mean": 0.0171,
+    "expr_std": 0.8406
+  }
+}
