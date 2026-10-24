@@ -1,0 +1,70 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fragvc-p"
+version = "1.0.0"
+description = "Fragment-aware prediction of drug-induced transcriptional responses"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+authors = [{ name = "The FragVC-P authors" }]
+keywords = [
+    "perturbation prediction",
+    "transcriptomics",
+    "LINCS L1000",
+    "drug response prediction",
+    "lead optimization",
+]
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+
+# Versions reported in the paper's analyses. dgl is deliberately absent: it has no
+# Linux wheel on PyPI and must be installed from the DGL index, see README.
+dependencies = [
+    "torch==2.3.1",
+    "numpy==1.26.4",
+    "pandas==2.2.2",
+    "h5py==3.11.0",
+    "scikit-learn==1.5.2",
+    "scipy==1.13.1",
+    "pyyaml==6.0.2",
+    "rdkit==2023.9.6",
+    "matplotlib==3.9.2",
+    "tqdm==4.66.5",
+]
+
+[project.optional-dependencies]
+# Needed only to recompute KPGT features from SMILES; see README for the DGL index.
+kpgt = ["dgl==2.2.1"]
+# Needed only by the lead-optimization workflow.
+lead = ["openai==1.51.0", "mygene==3.2.2"]
+dev = ["pytest==8.3.3"]
+
+[project.scripts]
+fragvcp-train = "fragvc_p.train:main"
+fragvcp-infer = "fragvc_p.infer:main"
+
+[project.urls]
+Repository = "https://github.com/wanghh2024-hash/FragVC-p"
+Data = "https://doi.org/10.5281/zenodo.23524612"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+include-package-data = true
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"fragvc_p" = ["weights/*.npy"]
+"fragvc_p.kpgt_runtime" = ["LICENSE"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

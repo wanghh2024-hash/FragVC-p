@@ -13,7 +13,7 @@ SELECTED_GENE_FILE_DEFAULT = os.path.join(DATA_DISEASE_DIR, "selected_genes.csv"
 OUT_DIR_DEFAULT = os.path.join(PROJECT_ROOT, "results", "zscore", "L1000_GPS_Input")
 
 # ============================================================
-# 0. 配置区：命令行参数
+# 0. Command-line arguments
 # ============================================================
 parser = argparse.ArgumentParser(
     description="STEP1: OLS inference + selected gene filtering + TopK discretization for Z-RGES."
@@ -22,46 +22,46 @@ parser = argparse.ArgumentParser(
 parser.add_argument(
     "--run-id",
     required=True,
-    help="本次任务名称，会写入输出文件名，例如 HCC_POSITIVE_VALIDATION 或 HCC_MODEL_PREDICTED"
+    help="Run name, written into the output file names, e.g. HCC_POSITIVE_VALIDATION or HCC_MODEL_PREDICTED"
 )
 
 parser.add_argument(
     "--input-files",
     nargs="+",
     required=True,
-    help="一个或多个 978 Entrez ΔX CSV 文件。行=Entrez_ID，列=signature"
+    help="One or more 978-gene Entrez delta-X CSV files. Rows are Entrez IDs, columns are signatures."
 )
 
 parser.add_argument(
     "--ols-weight-file",
     default=OLS_WEIGHT_FILE_DEFAULT,
-    help="Broad OLS 权重矩阵"
+    help="Broad L1000 OLS weight matrix"
 )
 
 parser.add_argument(
     "--selected-gene-file",
     default=SELECTED_GENE_FILE_DEFAULT,
-    help="selected_genes.csv，一列 GeneSymbol"
+    help="selected_genes.csv: a single column of gene symbols"
 )
 
 parser.add_argument(
     "--out-dir",
     default=OUT_DIR_DEFAULT,
-    help="STEP1 输出目录"
+    help="STEP1 output directory"
 )
 
 parser.add_argument(
     "--top-k-ratio",
     type=float,
     default=0.10,
-    help="Top/Bottom gene比例，默认0.10"
+    help="Fraction of genes taken as top and as bottom (default 0.10)"
 )
 
 parser.add_argument(
     "--batch-size",
     type=int,
     default=1000,
-    help="MyGene 查询批次大小"
+    help="MyGene query batch size"
 )
 
 args = parser.parse_args()
@@ -78,11 +78,11 @@ os.makedirs(OUT_DIR, exist_ok=True)
 
 
 # ============================================================
-# 1. 工具函数
+# 1. Helpers
 # ============================================================
 def read_selected_genes(path):
     """
-    selected_genes.csv 已确认是一列 GeneSymbol。
+    selected_genes.csv holds a single column of gene symbols.
     """
     s = pd.read_csv(path, header=None).iloc[:, 0]
     s = s.dropna().astype(str).str.strip()
@@ -92,7 +92,7 @@ def read_selected_genes(path):
 
 def map_entrez_to_symbol(entrez_ids):
     """
-    把 OLS 里的 Entrez ID 转成 GeneSymbol。
+    Map the Entrez IDs of the OLS matrix to gene symbols.
     """
     entrez_ids = pd.Series(entrez_ids).dropna().astype(str).unique().tolist()
     import mygene
@@ -121,7 +121,7 @@ def map_entrez_to_symbol(entrez_ids):
             tmp = {str(k): str(v) for k, v in tmp.items()}
             mapping.update(tmp)
 
-    # 你之前手动补过这个
+    # Added by hand: MyGene does not return a symbol for this Entrez ID.
     mapping["79686"] = "SYNE3"
 
     return mapping
@@ -129,12 +129,12 @@ def map_entrez_to_symbol(entrez_ids):
 
 def rescue_selected_symbols_unique(missing_symbols, ols_symbols):
     """
-    对 selected_genes.csv 中未直接匹配到 OLS gene universe 的 symbol 做严格 alias rescue。
+    Strict alias rescue for symbols in selected_genes.csv that do not match the OLS gene
+    universe directly.
 
-    只接受：
-    selected symbol → MyGene current symbol/alias → 唯一命中 OLS symbols
-
-    不接受 ambiguous rescue。
+    A rescue is accepted only when
+        selected symbol -> MyGene current symbol or alias -> exactly one OLS symbol
+    holds. Ambiguous rescues are rejected.
     """
     missing_symbols = sorted(set([str(x) for x in missing_symbols]))
     ols_symbols = set([str(x) for x in ols_symbols])
@@ -213,25 +213,24 @@ def infer_11350_from_978_delta(X_978, weight_file):
     """
     X_978: 978 genes × signatures，index = Entrez ID
 
-    OLS 矩阵格式：
-      第 1 列 = OFFSET
-      中间列 = 978 Entrez ID
-      最后一列 = 11350 inferred Entrez ID
+    Layout of the OLS matrix:
+      first column  = OFFSET
+      middle columns = the 978 landmark Entrez IDs
+      last column   = the 11,350 inferred Entrez IDs
 
-    因为输入是 ΔX：
-      inferred ΔX = W × ΔX
-
-    所以不加 OFFSET。
+    The input is a difference, so the inference is
+      inferred delta-X = W x delta-X
+    and the OFFSET term is not added.
     """
-    print(">>> 读取 OLS 权重矩阵...")
+    print(">>> reading the OLS weight matrix ...")
     W_raw = pd.read_csv(weight_file)
     W_raw.columns = W_raw.columns.astype(str)
 
     offset_col = W_raw.columns[0]
     inferred_gene_col = W_raw.columns[-1]
 
-    print(f"  OFFSET列: {offset_col}")
-    print(f"  inferred gene列: {inferred_gene_col}")
+    print(f"  OFFSET column: {offset_col}")
+    print(f"  inferred-gene column: {inferred_gene_col}")
 
     W_raw[inferred_gene_col] = W_raw[inferred_gene_col].astype(str)
     W_raw = W_raw.set_index(inferred_gene_col)
@@ -244,19 +243,20 @@ def infer_11350_from_978_delta(X_978, weight_file):
 
     common_lm = [g for g in Wcoef.columns if g in X_978.index]
 
-    print(f"  输入978矩阵基因数: {X_978.shape[0]}")
-    print(f"  OLS权重矩阵landmark列数: {Wcoef.shape[1]}")
-    print(f"  交集landmark基因数: {len(common_lm)}")
+    print(f"  genes in the input 978 matrix: {X_978.shape[0]}")
+    print(f"  landmark columns in the OLS matrix: {Wcoef.shape[1]}")
+    print(f"  landmark genes in common: {len(common_lm)}")
 
     if len(common_lm) < 900:
         raise ValueError(
-            "978 landmark gene 交集太少。请检查 978 矩阵行名和 OLS 矩阵列名是否都是 Entrez ID。"
+            "Too few landmark genes in common. Check that the row names of the 978 matrix and the "
+            "column names of the OLS matrix are both Entrez IDs."
         )
 
     X_use = X_978.loc[common_lm].astype(np.float32)
     W_use = Wcoef[common_lm].astype(np.float32)
 
-    print(">>> 正在推断 11350 inferred genes：inferred ΔX = W × ΔX，不加 OFFSET...")
+    print(">>> inferring 11,350 genes: inferred delta-X = W x delta-X, without OFFSET ...")
     Y_inf = W_use.to_numpy(dtype=np.float32) @ X_use.to_numpy(dtype=np.float32)
 
     Y_inf = pd.DataFrame(
@@ -265,29 +265,29 @@ def infer_11350_from_978_delta(X_978, weight_file):
         columns=X_use.columns
     )
 
-    # 如果 inferred 里意外包含 measured 978，优先保留 measured
+    # Where an inferred gene duplicates a measured landmark, keep the measured value.
     Y_inf = Y_inf.loc[~Y_inf.index.isin(X_use.index)]
 
     X_full = pd.concat([X_use, Y_inf], axis=0)
     X_full = X_full[~X_full.index.duplicated(keep="first")]
 
-    print(f"  合并后 Entrez gene 数: {X_full.shape[0]}")
+    print(f"  Entrez genes after merging: {X_full.shape[0]}")
 
     return X_full
 
 
 def make_unique_signature_names(columns):
     """
-    兼容两种输入：
+    Accepts two column formats.
 
-    1. 普通输入：
+    1. Plain input:
        column = Compound_ID
-       如果重复，则生成 Compound_ID__sig1, Compound_ID__sig2 ...
+       Duplicates become Compound_ID__sig1, Compound_ID__sig2 and so on.
 
-    2. 阳性药物验证输入：
+    2. Positive-control validation input:
        column = Compound_ID@@SIG@@cell_line@@sigN@@match_method
-       Signature_ID = 原始 column
-       Compound_ID = @@SIG@@ 前面的部分
+       Signature_ID = the column as given
+       Compound_ID  = the part before @@SIG@@
     """
     signature_ids = []
     compound_ids = []
@@ -317,8 +317,8 @@ def make_unique_signature_names(columns):
 
 def discretize_topk(df, k):
     """
-    df: GeneSymbol × Signature_ID，连续 ΔX
-    输出：GeneSymbol × Signature_ID，值为 -1/0/1
+    df: gene symbols x signature IDs, holding continuous delta-X values.
+    Returns: gene symbols x signature IDs, holding -1, 0 or 1.
     """
     out = pd.DataFrame(0, index=df.index, columns=df.columns, dtype=np.int8)
 
@@ -326,7 +326,7 @@ def discretize_topk(df, k):
         s = df[col].dropna()
 
         if s.shape[0] < 2 * k:
-            raise ValueError(f"{col} 可用基因数 {s.shape[0]} 小于 2*k={2*k}")
+            raise ValueError(f"{col} has {s.shape[0]} usable genes, fewer than 2*k={2 * k}")
 
         top = s.nlargest(k).index
         bottom = s.nsmallest(k).index
@@ -338,15 +338,15 @@ def discretize_topk(df, k):
 
 
 # ============================================================
-# 2. 读取并横向拼接两个 978 ΔX 矩阵
+# 2. Read the 978-gene delta-X matrices and concatenate them column-wise
 # ============================================================
-print(f">>> [1/7] 读取 {DISEASE_NAME} 的 978 ΔX 矩阵...")
+print(f">>> [1/7] reading the 978-gene delta-X matrices for {DISEASE_NAME} ...")
 
 df_list = []
 
 for f in INPUT_978_FILES:
     if not os.path.exists(f):
-        print(f"?? 找不到文件: {f}")
+        print(f"[warn] file not found: {f}")
         continue
 
     df = pd.read_csv(f, index_col=0)
@@ -357,28 +357,28 @@ for f in INPUT_978_FILES:
     df_list.append(df)
 
 if len(df_list) == 0:
-    raise FileNotFoundError("没有读取到任何 978 ΔX 文件。")
+    raise FileNotFoundError("No 978-gene delta-X file could be read.")
 
-# 这里只拼接，不按药物聚合
+# Concatenate only. Signatures are not aggregated per compound here.
 combined_978 = pd.concat(df_list, axis=1)
 
-# 行名重复时合并；这是同一 Entrez 基因重复的处理，不是药物聚合
+# Merge duplicate row names. This collapses repeated Entrez genes, not compounds.
 combined_978 = combined_978.groupby(combined_978.index).mean()
 
-print(f"  拼接后: {combined_978.shape[0]} genes × {combined_978.shape[1]} signatures")
+print(f"  after concatenation: {combined_978.shape[0]} genes x {combined_978.shape[1]} signatures")
 
 
 # ============================================================
-# 3. OLS 推断：978 → 11350，并合并成 12328 左右
+# 3. OLS inference: 978 measured genes to 11,350 inferred genes, then merged
 # ============================================================
-print(">>> [2/7] 用 OLS 权重推断 11350 inferred genes...")
+print(">>> [2/7] inferring 11,350 genes with the OLS weights ...")
 X_full_entrez = infer_11350_from_978_delta(combined_978, OLS_WEIGHT_FILE)
 
 
 # ============================================================
 # 4. Entrez ID → GeneSymbol
 # ============================================================
-print(">>> [3/7] Entrez ID 转 GeneSymbol...")
+print(">>> [3/7] mapping Entrez IDs to gene symbols ...")
 entrez2symbol = map_entrez_to_symbol(X_full_entrez.index)
 
 X_full_symbol = X_full_entrez.copy()
@@ -386,18 +386,18 @@ X_full_symbol.index = X_full_symbol.index.map(lambda x: entrez2symbol.get(str(x)
 X_full_symbol = X_full_symbol.dropna()
 X_full_symbol.index = X_full_symbol.index.astype(str)
 
-# 重复 GeneSymbol 合并
+# Merge duplicate gene symbols.
 X_full_symbol = X_full_symbol.groupby(X_full_symbol.index).mean()
 
 ols_symbols = set(X_full_symbol.index.astype(str))
 
-print(f"  转为 Symbol 后 gene 数: {X_full_symbol.shape[0]}")
+print(f"  genes after symbol mapping: {X_full_symbol.shape[0]}")
 
 
 # ============================================================
-# 5. 读取 selected genes，并在 STEP1 内部做严格 unique alias rescue
+# 5. Read the selected genes and apply strict unique alias rescue
 # ============================================================
-print(">>> [4/7] 读取 selected_genes.csv，并做严格 unique alias rescue...")
+print(">>> [4/7] reading selected_genes.csv and applying strict unique alias rescue ...")
 
 selected_symbols_raw = read_selected_genes(SELECTED_GENE_FILE)
 selected_raw_set = set(selected_symbols_raw)
@@ -426,23 +426,24 @@ print(f"  unique rescue: {n_unique_rescue}")
 print(f"  matched after unique rescue: {len(common_selected)}")
 
 if len(common_selected) < 1000:
-    raise ValueError("最终 selected ∩ L1000-OLS gene universe 少于 1000，建议检查 selected_genes 或 gene symbol 映射。")
+    raise ValueError("Fewer than 1,000 genes remain in selected genes intersected with the "
+                     "L1000-OLS gene universe. Check selected_genes or the symbol mapping.")
 
-# 仅保留内存中的 mapping/rescue 统计；STEP1 默认只输出 step1_bundle.pkl。
+# Mapping and rescue statistics are kept in memory; STEP1 writes only step1_bundle.pkl.
 missing_after_mapping = sorted(selected_symbols_mapped - ols_symbols)
 print(f"  missing after mapping: {len(missing_after_mapping)}")
 
 
 # ============================================================
-# 6. 根据最终 gene universe 自动设置 TopK，并动态命名输出文件
+# 6. Set TopK from the final gene universe and name the output file accordingly
 # ============================================================
-print(">>> [5/7] 构建最终 selected gene universe，并自动设置 TopK...")
+print(">>> [5/7] building the final selected gene universe and setting TopK ...")
 
 FINAL_GENE_N = len(common_selected)
 TOP_K = int(round(FINAL_GENE_N * TOP_K_RATIO))
 
 if TOP_K < 50:
-    raise ValueError(f"TOP_K={TOP_K} 太小，说明最终 gene universe 太少。")
+    raise ValueError(f"TOP_K={TOP_K} is too small: the final gene universe is too short.")
 
 print(f"  Final selected ∩ L1000-OLS genes: {FINAL_GENE_N}")
 print(f"  Auto TOP_K = round({FINAL_GENE_N} × {TOP_K_RATIO}) = {TOP_K}")
@@ -454,22 +455,22 @@ BUNDLE_OUTPUT = f"{OUT_DIR}/L1000_{DISEASE_NAME}_OLS_Selected{FINAL_GENE_N}_step
 
 
 # ============================================================
-# 7. 不做表达层面聚合；给每个 signature 生成唯一 ID
+# 7. No aggregation at the expression level; give every signature a unique ID
 # ============================================================
-print(">>> [6/7] 不做表达层面聚合，给每个 signature 生成唯一 ID...")
+print(">>> [6/7] assigning a unique ID to every signature, without aggregating ...")
 
 signature_ids, sigmap = make_unique_signature_names(X_selected.columns)
 
 X_selected_unique = X_selected.copy()
 X_selected_unique.columns = signature_ids
 
-print("  signature map 已写入 step1 bundle")
+print("  signature map written into the STEP1 bundle")
 
 
 # ============================================================
-# 8. 每个 signature 单独 TopK/BottomK 离散化
+# 8. Discretize each signature separately into its top-K and bottom-K genes
 # ============================================================
-print(f">>> [7/7] 每个 signature 单独做 Top{TOP_K}/Bottom{TOP_K} 离散化...")
+print(f">>> [7/7] discretizing each signature into top {TOP_K} and bottom {TOP_K} ...")
 
 final_df = discretize_topk(X_selected_unique, TOP_K)
 final_df.index.name = "GeneSymbol"
@@ -489,15 +490,15 @@ bundle = {
 }
 pd.to_pickle(bundle, BUNDLE_OUTPUT)
 
-print("\n?? STEP1 完成！")
-print(f"STEP1 bundle 保存至: {BUNDLE_OUTPUT}")
+print("\nSTEP1 complete.")
+print(f"STEP1 bundle written to: {BUNDLE_OUTPUT}")
 
-print("\n?? 体检报告")
-print(f"最终 selected gene 数量: {final_df.shape[0]}")
-print(f"signature 数量: {final_df.shape[1]}")
-print(f"自动 TOP_K: {TOP_K}")
-print(f"平均每个 signature 上调基因数: {(final_df == 1).sum(axis=0).mean():.1f}")
-print(f"平均每个 signature 下调基因数: {(final_df == -1).sum(axis=0).mean():.1f}")
+print("\nSummary")
+print(f"selected genes: {final_df.shape[0]}")
+print(f"signatures: {final_df.shape[1]}")
+print(f"TOP_K: {TOP_K}")
+print(f"mean upregulated genes per signature: {(final_df == 1).sum(axis=0).mean():.1f}")
+print(f"mean downregulated genes per signature: {(final_df == -1).sum(axis=0).mean():.1f}")
 
-print("\n下一步 STEP2 应使用：")
+print("\nSTEP2 should then use:")
 print(f"--step1-bundle {BUNDLE_OUTPUT}")
