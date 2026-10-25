@@ -38,3 +38,9 @@ reference/
 !downstream/lead_optimization/result/
 !downstream/lead_optimization/result/tables/
 !downstream/lead_optimization/result/tables/**
+
+# Packaging and test artifacts.
+*.egg-info/
+build/
+dist/
+.pytest_cache/

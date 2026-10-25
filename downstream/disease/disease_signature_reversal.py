@@ -6,7 +6,7 @@ disease-up genes and up-regulate disease-down genes. Optional connectivity and
 direction-count scores support comparisons with established ranking procedures.
 """
 from __future__ import annotations
-import argparse, json, pickle, re, sys
+import argparse, json, pickle, re, sys, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
 from scipy.stats import rankdata
@@ -40,8 +40,10 @@ def canonical_smiles(smiles: str) -> str:
     try:
         mol = rdMolStandardize.FragmentParent(mol)
         mol = rdMolStandardize.Uncharger().uncharge(mol)
-    except Exception:
-        pass
+    except Chem.rdchem.MolSanitizeException as error:
+        # Standardization failed, so this molecule is keyed on its unstandardized form and
+        # will not match a standardized counterpart. Report it rather than matching silently.
+        warnings.warn(f"standardization failed for {smiles!r}: {error}", RuntimeWarning, stacklevel=2)
     return Chem.MolToSmiles(mol, canonical=True, isomericSmiles=False)
 
 def main():

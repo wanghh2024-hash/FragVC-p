@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+title: "FragVC-P: fragment-aware prediction of drug-induced transcriptional responses"
+message: "If you use this software, please cite both the software and the paper it accompanies."
+type: software
+# TODO before release: replace this placeholder with the final author list of the manuscript,
+# one entry per author with given-names, family-names and orcid.
+authors:
+  - name: "The FragVC-P authors"
+repository-code: "https://github.com/wanghh2024-hash/FragVC-p"
+license: MIT
+version: 1.0.0
+abstract: >-
+  FragVC-P predicts drug-induced transcriptional responses over 978 LINCS L1000 landmark genes
+  from molecular structure and basal cellular expression, combining whole-molecule, fingerprint,
+  descriptor, bond-level and BRICS fragment representations of a compound with gene-level
+  representations of the cellular context. Its representations transfer to drug sensitivity
+  prediction, phenotype-based compound prioritization and lead optimization.
+keywords:
+  - perturbation prediction
+  - transcriptomics
+  - LINCS L1000
+  - drug response prediction
+  - lead optimization
+references:
+  - type: data
+    title: "FragVC-P data and model checkpoints"
+    doi: "10.5281/zenodo.23524612"
+    authors:
+      - name: "The FragVC-P authors"
